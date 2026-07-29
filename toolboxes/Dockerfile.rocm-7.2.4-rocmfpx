@@ -65,6 +65,10 @@ RUN git clean -xdf \
   && cmake --build build --config Release -- -j$(nproc) \
   && cmake --install build --config Release
 
+# ensure any ggml-rpc binaries end up under /usr/local/bin so runtime stage can pick them up
+RUN mkdir -p /usr/local/bin \
+  && cp -a build/bin/ggml-rpc-* /usr/local/bin/ 2>/dev/null || true
+
 # libs
 RUN mkdir -p /usr/local/lib64 \
   && find /opt/llama.cpp/build -type f -name 'lib*.so*' -exec cp {} /usr/local/lib64/ \; \
@@ -101,7 +105,8 @@ RUN microdnf -y --nodocs --setopt=install_weak_deps=0 \
 
 # copy
 COPY --from=builder /usr/local/ /usr/local/
-COPY --from=builder /opt/llama.cpp/build/bin/ggml-rpc-* /usr/local/bin/
+# ggml-rpc binaries (if built) are already installed into /usr/local/ by the builder
+# avoid a failing COPY with a missing glob
 
 # ld
 RUN echo "/usr/local/lib"  > /etc/ld.so.conf.d/local.conf \
